@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Online Medical Store</title>
+
+<style>
+body{
+    margin:0;
+    font-family: 'Segoe UI', sans-serif;
+    background:#d175a9;
+}
+
+header{
+    background:#a3213f;
+    color:white;
+    padding:15px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+header h2{
+    margin:0;
+}
+
+nav button{
+    background:rgb(172, 75, 164);
+    border:none;
+    padding:8px 12px;
+    margin:5px;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+nav button:hover{
+    background:#ba83ae;
+}
+
+.container{
+    padding:20px;
+}
+
+.section{
+    display:none;
+}
+
+.active{
+    display:block;
+}
+
+.medicine-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:20px;
+}
+
+.card{
+    background:white;
+    border-radius:12px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+    padding:15px;
+    transition:0.3s;
+}
+
+.card:hover{
+    transform:scale(1.05);
+}
+
+.card img{
+    width:100%;
+    height:150px;
+    object-fit:cover;
+    border-radius:10px;
+}
+
+button{
+    padding:8px;
+    border:none;
+    border-radius:5px;
+    background:#7d3560;
+    color:white;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#82255e;
+}
+
+.cart{
+    background:white;
+    padding:15px;
+    margin-top:30px;
+    border-radius:12px;
+}
+
+.warning{
+    color:red;
+    font-weight:bold;
+}
+
+input{
+    padding:8px;
+    margin:5px;
+    border-radius:5px;
+    border:1px solid #ccc;
+}
+
+.login-box{
+    background:white;
+    padding:20px;
+    max-width:300px;
+    margin:auto;
+    border-radius:10px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>💊 Online Medical Store</h2>
+<nav>
+<button onclick="showSection('home')">Home</button>
+<button onclick="showSection('orders')">Orders</button>
+<button id="adminBtn" onclick="showSection('admin')" style="display:none;">Admin</button>
+<button onclick="showSection('login')">Login</button>
+<button onclick="logout()">Logout</button>
+</nav>
+</header>
+
+<div class="container">
+
+<!-- HOME -->
+<div id="home" class="section active">
+<h2>Medicines</h2>
+<div class="medicine-grid" id="medicineList"></div>
+
+<div class="cart">
+<h3>🛒 Cart</h3>
+<div id="cartItems"></div>
+<h3>Total: ₹<span id="total">0</span></h3>
+<div id="warning" class="warning"></div>
+<button onclick="checkout()">Checkout</button>
+</div>
+</div>
+
+<!-- ORDERS -->
+<div id="orders" class="section">
+<h2>📦 Order History</h2>
+<div id="orderHistory"></div>
+</div>
+
+<!-- ADMIN -->
+<div id="admin" class="section">
+<h2>🛠 Admin Panel</h2>
+<input id="medName" placeholder="Medicine Name">
+<input id="medPrice" placeholder="Price">
+<input id="medImage" placeholder="Image Path (images/name.jpg)">
+<button onclick="addMedicine()">Add Medicine</button>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="section">
+<div class="login-box">
+<h2>Login</h2>
+<input id="email" placeholder="Email"><br>
+<input id="password" type="password" placeholder="Password"><br>
+<button onclick="login()">Login</button>
+</div>
+</div>
+
+</div>
+
+<script>
+
+let currentUser=null;
+
+const users=[
+{email:"admin@gmail.com",password:"admin123",role:"admin"},
+{email:"user@gmail.com",password:"user123",role:"user"}
+];
+
+let medicines=[
+{id:1,name:"Paracetamol",price:50,image:"images/paracetamol.jpg"},
+{id:2,name:"Ibuprofen",price:80,image:"images/ibuprofen.jpg"},
+{id:3,name:"Vitamin C",price:120,image:"c.jpg"},
+{id:4,name:"Dolo 650",price:40,image:"dolo.jpg"},
+{id:5,name:"Rantac 150mg Tablets",price:50,image:"rantac.jpg"},
+{id:6,name:"Antacid",price:61,image:"antacid.jpg"}
+];
+
+let cart=[];
+let orders=[];
+
+function showSection(id){
+    document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+
+function login(){
+    let email=document.getElementById("email").value;
+    let password=document.getElementById("password").value;
+
+    let user=users.find(u=>u.email===email && u.password===password);
+
+    if(user){
+        currentUser=user;
+        alert("Login Successful!");
+        if(user.role==="admin"){
+            document.getElementById("adminBtn").style.display="inline-block";
+        }
+        showSection("home");
+    }else{
+        alert("Invalid Credentials");
+    }
+}
+
+function logout(){
+    currentUser=null;
+    document.getElementById("adminBtn").style.display="none";
+    alert("Logged Out");
+}
+
+function displayMedicines(){
+    let div=document.getElementById("medicineList");
+    div.innerHTML="";
+    medicines.forEach(m=>{
+        div.innerHTML+=`
+        <div class="card">
+        <img src="${m.image}">
+        <h3>${m.name}</h3>
+        <p>₹${m.price}</p>
+        <button onclick="addToCart(${m.id})">Add to Cart</button>
+        </div>`;
+    });
+}
+
+function addToCart(id){
+    let med=medicines.find(m=>m.id===id);
+    cart.push(med);
+    updateCart();
+    checkConflict();
+}
+
+function updateCart(){
+    let div=document.getElementById("cartItems");
+    div.innerHTML="";
+    let total=0;
+    cart.forEach((item,index)=>{
+        total+=item.price;
+        div.innerHTML+=`${item.name} - ₹${item.price}
+        <button onclick="removeItem(${index})">Remove</button><br>`;
+    });
+    document.getElementById("total").innerText=total;
+}
+
+function removeItem(index){
+    cart.splice(index,1);
+    updateCart();
+}
+
+function checkout(){
+    if(cart.length===0){
+        alert("Cart is empty");
+        return;
+    }
+    orders.push([...cart]);
+    cart=[];
+    updateCart();
+    displayOrders();
+    alert("Payment Successful");
+}
+
+function displayOrders(){
+    let div=document.getElementById("orderHistory");
+    div.innerHTML="";
+    orders.forEach((order,i)=>{
+        div.innerHTML+=`Order ${i+1}: ${order.map(o=>o.name).join(", ")}<br>`;
+    });
+}
+
+function addMedicine(){
+    if(!currentUser || currentUser.role!=="admin"){
+        alert("Access Denied! Admin Only.");
+        return;
+    }
+    let name=document.getElementById("medName").value;
+    let price=parseInt(document.getElementById("medPrice").value);
+    let image=document.getElementById("medImage").value;
+
+    medicines.push({id:medicines.length+1,name,price,image});
+    displayMedicines();
+    alert("Medicine Added!");
+}
+
+function checkConflict(){
+    let names=cart.map(m=>m.name);
+    if(names.includes("Paracetamol") && names.includes("Ibuprofen")){
+        document.getElementById("warning").innerText=
+        "⚠ Warning: These medicines may interact. Consult Doctor.";
+    }else{
+        document.getElementById("warning").innerText="";
+    }
+}
+
+displayMedicines();
+
+</script>
+
+</body>
+</html>
